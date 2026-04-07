@@ -3,7 +3,7 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Dejoiy Mail API specification
 servers:
   - url: /api
     description: Base API path
@@ -13,18 +13,25 @@ tags:
   - name: users
     description: User operations
   - name: messages
-    description: Mailbox message operations
+    description: Mail client operations
+  - name: labels
+    description: Label operations
   - name: folders
-    description: Mailbox folder operations
+    description: Folder operations
+  - name: domains
+    description: Domain management
   - name: admin
     description: Super admin operations
+  - name: templates
+    description: Email templates
+  - name: logs
+    description: System logs
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -66,7 +73,7 @@ paths:
             default: 0
       responses:
         "200":
-          description: List of users
+          description: Users list
           content:
             application/json:
               schema:
@@ -175,15 +182,67 @@ paths:
               schema:
                 $ref: "#/components/schemas/User"
 
+  # ── Labels ─────────────────────────────────────────────────────────────────
+  /labels:
+    get:
+      operationId: listLabels
+      tags: [labels]
+      summary: List labels for current user
+      responses:
+        "200":
+          description: Labels
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  labels:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Label"
+                required: [labels]
+    post:
+      operationId: createLabel
+      tags: [labels]
+      summary: Create a label
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLabelBody"
+      responses:
+        "201":
+          description: Created label
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Label"
+
+  /labels/{labelId}:
+    delete:
+      operationId: deleteLabel
+      tags: [labels]
+      summary: Delete a label
+      parameters:
+        - name: labelId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
   # ── Folders ────────────────────────────────────────────────────────────────
   /folders:
     get:
       operationId: listFolders
       tags: [folders]
-      summary: List mailbox folders for current user
+      summary: List folders for current user
       responses:
         "200":
-          description: Folders list
+          description: Folders
           content:
             application/json:
               schema:
@@ -194,38 +253,6 @@ paths:
                     items:
                       $ref: "#/components/schemas/Folder"
                 required: [folders]
-    post:
-      operationId: createFolder
-      tags: [folders]
-      summary: Create a folder
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateFolderBody"
-      responses:
-        "201":
-          description: Created folder
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Folder"
-
-  /folders/{folderId}:
-    delete:
-      operationId: deleteFolder
-      tags: [folders]
-      summary: Delete a folder
-      parameters:
-        - name: folderId
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        "204":
-          description: Deleted
 
   # ── Messages ───────────────────────────────────────────────────────────────
   /messages:
@@ -238,8 +265,8 @@ paths:
           in: query
           schema:
             type: string
-            enum: [inbox, sent, drafts, trash, starred]
-        - name: folderId
+            enum: [inbox, sent, drafts, trash, starred, spam, archive]
+        - name: labelId
           in: query
           schema:
             type: integer
@@ -305,7 +332,7 @@ paths:
     post:
       operationId: saveDraft
       tags: [messages]
-      summary: Save a draft message
+      summary: Save draft
       requestBody:
         required: true
         content:
@@ -324,20 +351,63 @@ paths:
     get:
       operationId: getMailboxStats
       tags: [messages]
-      summary: Get mailbox stats for current user
+      summary: Get mailbox stats
       responses:
         "200":
-          description: Mailbox stats
+          description: Stats
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/MailboxStats"
 
+  /messages/search:
+    get:
+      operationId: searchMessages
+      tags: [messages]
+      summary: Advanced search
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: from
+          in: query
+          schema:
+            type: string
+        - name: subject
+          in: query
+          schema:
+            type: string
+        - name: hasAttachment
+          in: query
+          schema:
+            type: boolean
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  messages:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Message"
+                  total:
+                    type: integer
+                required: [messages, total]
+
   /messages/{messageId}:
     get:
       operationId: getMessage
       tags: [messages]
-      summary: Get a message by ID
+      summary: Get a message
       parameters:
         - name: messageId
           in: path
@@ -356,7 +426,7 @@ paths:
     delete:
       operationId: deleteMessage
       tags: [messages]
-      summary: Delete (trash) a message
+      summary: Trash a message
       parameters:
         - name: messageId
           in: path
@@ -371,7 +441,7 @@ paths:
     post:
       operationId: markMessageRead
       tags: [messages]
-      summary: Mark message as read
+      summary: Mark as read
       parameters:
         - name: messageId
           in: path
@@ -380,7 +450,26 @@ paths:
             type: integer
       responses:
         "200":
-          description: Message marked read
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  /messages/{messageId}/unread:
+    post:
+      operationId: markMessageUnread
+      tags: [messages]
+      summary: Mark as unread
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated
           content:
             application/json:
               schema:
@@ -399,7 +488,7 @@ paths:
             type: integer
       responses:
         "200":
-          description: Message starred
+          description: Starred
           content:
             application/json:
               schema:
@@ -418,7 +507,45 @@ paths:
             type: integer
       responses:
         "200":
-          description: Message unstarred
+          description: Unstarred
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  /messages/{messageId}/archive:
+    post:
+      operationId: archiveMessage
+      tags: [messages]
+      summary: Archive a message
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Archived
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  /messages/{messageId}/spam:
+    post:
+      operationId: markSpam
+      tags: [messages]
+      summary: Mark as spam
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Marked spam
           content:
             application/json:
               schema:
@@ -428,7 +555,7 @@ paths:
     post:
       operationId: moveMessage
       tags: [messages]
-      summary: Move message to a folder
+      summary: Move message to folder
       parameters:
         - name: messageId
           in: path
@@ -443,7 +570,32 @@ paths:
               $ref: "#/components/schemas/MoveMessageBody"
       responses:
         "200":
-          description: Message moved
+          description: Moved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  /messages/{messageId}/label:
+    post:
+      operationId: applyLabel
+      tags: [messages]
+      summary: Apply label to message
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyLabelBody"
+      responses:
+        "200":
+          description: Label applied
           content:
             application/json:
               schema:
@@ -474,15 +626,209 @@ paths:
               schema:
                 $ref: "#/components/schemas/Message"
 
+  /messages/{messageId}/thread:
+    get:
+      operationId: getThread
+      tags: [messages]
+      summary: Get full message thread
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Thread messages
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  messages:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Message"
+                required: [messages]
+
+  # ── Domains ────────────────────────────────────────────────────────────────
+  /domains:
+    get:
+      operationId: listDomains
+      tags: [domains]
+      summary: List all domains
+      responses:
+        "200":
+          description: Domains
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  domains:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Domain"
+                required: [domains]
+    post:
+      operationId: createDomain
+      tags: [domains]
+      summary: Add a domain
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDomainBody"
+      responses:
+        "201":
+          description: Domain added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Domain"
+
+  /domains/{domainId}:
+    patch:
+      operationId: updateDomain
+      tags: [domains]
+      summary: Update domain
+      parameters:
+        - name: domainId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateDomainBody"
+      responses:
+        "200":
+          description: Updated domain
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Domain"
+    delete:
+      operationId: deleteDomain
+      tags: [domains]
+      summary: Delete a domain
+      parameters:
+        - name: domainId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /domains/{domainId}/verify:
+    post:
+      operationId: verifyDomain
+      tags: [domains]
+      summary: Verify a domain
+      parameters:
+        - name: domainId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Domain"
+
+  # ── Templates ──────────────────────────────────────────────────────────────
+  /templates:
+    get:
+      operationId: listTemplates
+      tags: [templates]
+      summary: List email templates
+      responses:
+        "200":
+          description: Templates
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  templates:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Template"
+                required: [templates]
+    post:
+      operationId: createTemplate
+      tags: [templates]
+      summary: Create a template
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTemplateBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Template"
+
+  /templates/{templateId}:
+    patch:
+      operationId: updateTemplate
+      tags: [templates]
+      summary: Update template
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTemplateBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Template"
+    delete:
+      operationId: deleteTemplate
+      tags: [templates]
+      summary: Delete template
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
   # ── Admin ──────────────────────────────────────────────────────────────────
   /admin/stats:
     get:
       operationId: getAdminStats
       tags: [admin]
-      summary: Get system-wide admin stats
+      summary: System-wide admin stats
       responses:
         "200":
-          description: Admin stats
+          description: Stats
           content:
             application/json:
               schema:
@@ -492,7 +838,7 @@ paths:
     get:
       operationId: listAllMessages
       tags: [admin]
-      summary: List all messages across all users (admin only)
+      summary: All messages (admin)
       parameters:
         - name: userId
           in: query
@@ -532,7 +878,7 @@ paths:
     delete:
       operationId: adminDeleteMessage
       tags: [admin]
-      summary: Admin delete a message
+      summary: Admin delete message
       parameters:
         - name: messageId
           in: path
@@ -543,11 +889,72 @@ paths:
         "204":
           description: Deleted
 
+  /admin/mailboxes:
+    get:
+      operationId: listMailboxes
+      tags: [admin]
+      summary: List all mailboxes
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Mailboxes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mailboxes:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Mailbox"
+                  total:
+                    type: integer
+                required: [mailboxes, total]
+
+  /admin/mailboxes/{userId}:
+    patch:
+      operationId: updateMailbox
+      tags: [admin]
+      summary: Update mailbox quota/status
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMailboxBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailbox"
+
   /admin/activity:
     get:
       operationId: getRecentActivity
       tags: [admin]
-      summary: Get recent system activity
+      summary: Recent system activity
       parameters:
         - name: limit
           in: query
@@ -556,7 +963,7 @@ paths:
             default: 20
       responses:
         "200":
-          description: Recent activity
+          description: Activity
           content:
             application/json:
               schema:
@@ -567,6 +974,95 @@ paths:
                     items:
                       $ref: "#/components/schemas/ActivityEvent"
                 required: [events]
+
+  /admin/analytics:
+    get:
+      operationId: getAnalytics
+      tags: [admin]
+      summary: Email analytics data
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [7d, 30d, 90d]
+            default: 7d
+      responses:
+        "200":
+          description: Analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsData"
+
+  # ── Logs ───────────────────────────────────────────────────────────────────
+  /logs/login:
+    get:
+      operationId: listLoginLogs
+      tags: [logs]
+      summary: Login activity logs
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Login logs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  logs:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/LoginLog"
+                  total:
+                    type: integer
+                required: [logs, total]
+
+  /logs/email:
+    get:
+      operationId: listEmailLogs
+      tags: [logs]
+      summary: Email activity logs
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Email logs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  logs:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/EmailLog"
+                  total:
+                    type: integer
+                required: [logs, total]
 
 components:
   schemas:
@@ -604,7 +1100,11 @@ components:
           nullable: true
         messageCount:
           type: integer
-      required: [id, email, displayName, role, status, createdAt, messageCount]
+        storageUsedMb:
+          type: number
+        storageQuotaMb:
+          type: number
+      required: [id, email, displayName, role, status, createdAt, messageCount, storageUsedMb, storageQuotaMb]
 
     UpdateUserBody:
       type: object
@@ -614,6 +1114,28 @@ components:
         role:
           type: string
           enum: [user, admin, super_admin]
+
+    Label:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        color:
+          type: string
+        messageCount:
+          type: integer
+      required: [id, name, color, messageCount]
+
+    CreateLabelBody:
+      type: object
+      properties:
+        name:
+          type: string
+        color:
+          type: string
+      required: [name, color]
 
     Folder:
       type: object
@@ -633,15 +1155,6 @@ components:
           type: boolean
       required: [id, name, messageCount, unreadCount, isSystem]
 
-    CreateFolderBody:
-      type: object
-      properties:
-        name:
-          type: string
-        color:
-          type: string
-      required: [name]
-
     Message:
       type: object
       properties:
@@ -650,6 +1163,8 @@ components:
         subject:
           type: string
         body:
+          type: string
+        preview:
           type: string
         senderId:
           type: integer
@@ -668,13 +1183,27 @@ components:
           nullable: true
         folder:
           type: string
-          enum: [inbox, sent, drafts, trash, starred]
+          enum: [inbox, sent, drafts, trash, starred, spam, archive]
         isRead:
           type: boolean
         isStarred:
           type: boolean
+        hasAttachment:
+          type: boolean
         parentId:
           type: integer
+          nullable: true
+        threadId:
+          type: integer
+          nullable: true
+        labelId:
+          type: integer
+          nullable: true
+        labelName:
+          type: string
+          nullable: true
+        labelColor:
+          type: string
           nullable: true
         createdAt:
           type: string
@@ -688,21 +1217,11 @@ components:
                 type: string
               size:
                 type: integer
-            required: [name, size]
+              type:
+                type: string
+            required: [name, size, type]
       required:
-        [
-          id,
-          subject,
-          body,
-          senderId,
-          senderName,
-          senderEmail,
-          folder,
-          isRead,
-          isStarred,
-          createdAt,
-          attachments,
-        ]
+        [id, subject, body, preview, senderId, senderName, senderEmail, folder, isRead, isStarred, hasAttachment, createdAt, attachments]
 
     SendMessageBody:
       type: object
@@ -713,6 +1232,8 @@ components:
           type: string
         body:
           type: string
+        labelId:
+          type: integer
       required: [recipientId, subject, body]
 
     ReplyMessageBody:
@@ -727,10 +1248,15 @@ components:
       properties:
         folder:
           type: string
-          enum: [inbox, trash, starred]
-        folderId:
+          enum: [inbox, trash, starred, spam, archive]
+
+    ApplyLabelBody:
+      type: object
+      properties:
+        labelId:
           type: integer
-      required: []
+          nullable: true
+      required: [labelId]
 
     MailboxStats:
       type: object
@@ -747,15 +1273,126 @@ components:
           type: integer
         trashCount:
           type: integer
-      required:
-        [
-          inboxCount,
-          unreadCount,
-          sentCount,
-          draftCount,
-          starredCount,
-          trashCount,
-        ]
+        spamCount:
+          type: integer
+        archiveCount:
+          type: integer
+        storageUsedMb:
+          type: number
+        storageQuotaMb:
+          type: number
+      required: [inboxCount, unreadCount, sentCount, draftCount, starredCount, trashCount, spamCount, archiveCount, storageUsedMb, storageQuotaMb]
+
+    Domain:
+      type: object
+      properties:
+        id:
+          type: integer
+        domainName:
+          type: string
+        verified:
+          type: boolean
+        status:
+          type: string
+          enum: [active, inactive, pending]
+        mxRecord:
+          type: string
+          nullable: true
+        spfRecord:
+          type: string
+          nullable: true
+        dkimRecord:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        userCount:
+          type: integer
+      required: [id, domainName, verified, status, createdAt, userCount]
+
+    CreateDomainBody:
+      type: object
+      properties:
+        domainName:
+          type: string
+      required: [domainName]
+
+    UpdateDomainBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [active, inactive]
+
+    Template:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        subject:
+          type: string
+        body:
+          type: string
+        category:
+          type: string
+          enum: [welcome, announcement, hr, notification, marketing]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, name, subject, body, category, createdAt, updatedAt]
+
+    CreateTemplateBody:
+      type: object
+      properties:
+        name:
+          type: string
+        subject:
+          type: string
+        body:
+          type: string
+        category:
+          type: string
+          enum: [welcome, announcement, hr, notification, marketing]
+      required: [name, subject, body, category]
+
+    Mailbox:
+      type: object
+      properties:
+        userId:
+          type: integer
+        displayName:
+          type: string
+        email:
+          type: string
+        status:
+          type: string
+          enum: [active, suspended, disabled]
+        storageQuotaMb:
+          type: number
+        storageUsedMb:
+          type: number
+        messageCount:
+          type: integer
+        lastActiveAt:
+          type: string
+          format: date-time
+          nullable: true
+      required: [userId, displayName, email, status, storageQuotaMb, storageUsedMb, messageCount]
+
+    UpdateMailboxBody:
+      type: object
+      properties:
+        storageQuotaMb:
+          type: number
+        status:
+          type: string
+          enum: [active, suspended, disabled]
 
     AdminStats:
       type: object
@@ -772,7 +1409,15 @@ components:
           type: integer
         messagesThisWeek:
           type: integer
+        spamBlocked:
+          type: integer
+        totalDomains:
+          type: integer
+        verifiedDomains:
+          type: integer
         avgMessagesPerUser:
+          type: number
+        storageUsedGb:
           type: number
         topSenders:
           type: array
@@ -786,17 +1431,7 @@ components:
               count:
                 type: integer
             required: [userId, displayName, count]
-      required:
-        [
-          totalUsers,
-          activeUsers,
-          suspendedUsers,
-          totalMessages,
-          messagesToday,
-          messagesThisWeek,
-          avgMessagesPerUser,
-          topSenders,
-        ]
+      required: [totalUsers, activeUsers, suspendedUsers, totalMessages, messagesToday, messagesThisWeek, spamBlocked, totalDomains, verifiedDomains, avgMessagesPerUser, storageUsedGb, topSenders]
 
     ActivityEvent:
       type: object
@@ -805,14 +1440,7 @@ components:
           type: integer
         type:
           type: string
-          enum:
-            [
-              message_sent,
-              user_registered,
-              user_suspended,
-              user_activated,
-              message_deleted,
-            ]
+          enum: [message_sent, user_registered, user_suspended, user_activated, message_deleted, domain_added, domain_verified, template_created]
         userId:
           type: integer
         userDisplayName:
@@ -823,3 +1451,75 @@ components:
           type: string
           format: date-time
       required: [id, type, userId, userDisplayName, description, createdAt]
+
+    AnalyticsData:
+      type: object
+      properties:
+        period:
+          type: string
+        dailyStats:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+              sent:
+                type: integer
+              received:
+                type: integer
+              spam:
+                type: integer
+            required: [date, sent, received, spam]
+        totalSent:
+          type: integer
+        totalReceived:
+          type: integer
+        totalSpam:
+          type: integer
+        activeUsersCount:
+          type: integer
+      required: [period, dailyStats, totalSent, totalReceived, totalSpam, activeUsersCount]
+
+    LoginLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        userDisplayName:
+          type: string
+        userEmail:
+          type: string
+        ipAddress:
+          type: string
+        userAgent:
+          type: string
+        success:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, userId, userDisplayName, userEmail, ipAddress, userAgent, success, createdAt]
+
+    EmailLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        senderId:
+          type: integer
+        senderEmail:
+          type: string
+        recipientEmail:
+          type: string
+        subject:
+          type: string
+        status:
+          type: string
+          enum: [delivered, bounced, spam, pending]
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, senderId, senderEmail, recipientEmail, subject, status, createdAt]

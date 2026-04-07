@@ -1,0 +1,391 @@
+You are a senior enterprise SaaS architect and full-stack engineer.
+
+Your task is to build a complete enterprise email platform called **Dejoiy Mail** similar to **Gmail + Google Workspace + Superhuman**.
+
+The system must include:
+
+• Enterprise email client
+• Super Admin control center
+• Domain management
+• Mailbox management
+• Real-time email sending/receiving
+• Security & analytics dashboard
+
+The product must look and behave like a **modern SaaS platform** and support **multi-tenant organizations**.
+
+---
+
+PROJECT NAME
+
+Dejoiy Mail
+
+DOMAIN
+
+mail.dejoiy.com
+
+---
+
+TECH STACK
+
+Frontend:
+
+Next.js 14 (App Router)
+React
+TailwindCSS
+ShadCN UI
+Framer Motion
+
+Backend:
+
+Node.js
+Express / Next API routes
+
+Database:
+
+PostgreSQL
+
+ORM:
+
+Prisma
+
+Email Infrastructure:
+
+SMTP (sending mail)
+IMAP (reading mail)
+
+Optional:
+
+Redis (caching)
+
+---
+
+CORE MODULES
+
+1️⃣ MAIL CLIENT
+
+Features similar to Gmail.
+
+Inbox
+Starred
+Sent
+Drafts
+Archive
+Spam
+Trash
+
+Email list UI must include:
+
+Sender avatar
+Sender name
+Subject
+Preview snippet
+Labels
+Timestamp
+
+---
+
+EMAIL THREAD VIEW
+
+Support:
+
+Threaded conversations
+Inline attachments
+Image previews
+Forward / reply / reply all
+Download attachments
+
+---
+
+COMPOSE MAIL
+
+Compose modal must include:
+
+Rich text editor
+Attachments
+Inline images
+Signature support
+Schedule send
+Undo send
+
+---
+
+SEARCH SYSTEM
+
+Advanced search similar to Gmail.
+
+Search by:
+
+Sender
+Subject
+Attachment
+Date
+Labels
+
+Shortcut:
+
+CMD + K command palette search.
+
+---
+
+LABELS AND FILTERS
+
+Users can create labels.
+
+Examples:
+
+Work
+Finance
+Personal
+
+Users can create automatic filters:
+
+Example:
+
+if subject contains "invoice"
+move to Finance label.
+
+---
+
+ADMIN DASHBOARD
+
+Super Admin dashboard must dynamically control the entire system.
+
+Modules:
+
+Users
+Mailboxes
+Domains
+Security
+Routing
+Templates
+Analytics
+Logs
+
+---
+
+USERS MODULE
+
+Admin can:
+
+Create users
+Delete users
+Suspend users
+Reset passwords
+Assign roles
+
+Example roles:
+
+User
+Admin
+Super Admin
+
+---
+
+MAILBOX MANAGEMENT
+
+Admin can:
+
+View all mailboxes
+Change storage quota
+Disable mailbox
+Force password reset
+
+---
+
+DOMAIN MANAGEMENT
+
+Admin can:
+
+Add domains
+Verify domains
+Configure DNS records
+Enable or disable domains
+
+---
+
+SECURITY
+
+Admin controls:
+
+2FA policies
+Password rules
+IP access policies
+Login logs
+
+---
+
+EMAIL ROUTING
+
+Admin can create routing rules:
+
+Forward mail
+Block spam domains
+Create organization routing rules
+
+---
+
+TEMPLATES
+
+Admin can create global templates.
+
+Example:
+
+Welcome email
+HR announcement
+Company notifications
+
+---
+
+ANALYTICS
+
+Dashboard shows:
+
+Emails sent today
+Spam blocked
+Active users
+Storage usage
+
+Charts using Recharts.
+
+---
+
+LOGS
+
+Admin can see:
+
+Login logs
+Email activity logs
+Security events
+
+---
+
+DATABASE SCHEMA
+
+Users
+
+id
+name
+email
+password
+role
+createdAt
+
+Mailboxes
+
+id
+userId
+quota
+usedStorage
+
+Emails
+
+id
+sender
+recipient
+subject
+body
+attachments
+timestamp
+
+Domains
+
+id
+domainName
+verified
+status
+
+---
+
+UI DESIGN
+
+Premium SaaS interface.
+
+Inspired by:
+
+Gmail
+Superhuman
+Linear
+Notion
+
+Layout:
+
+Left sidebar
+Email list center
+Email thread right
+
+Dark mode default.
+
+---
+
+WORKSPACE LAUNCHER
+
+Top bar includes Google-style app launcher.
+
+Apps:
+
+Mail
+Drive
+Calendar
+Contacts
+Tasks
+Admin
+
+---
+
+RESPONSIVE DESIGN
+
+Support:
+
+Desktop
+Laptop
+Tablet
+Mobile
+
+Sidebar collapses on small screens.
+
+---
+
+PERFORMANCE
+
+Requirements:
+
+Virtualized email list
+Lazy loading threads
+Optimistic UI updates
+
+---
+
+FILE STRUCTURE
+
+/app
+
+mail
+compose
+calendar
+contacts
+tasks
+admin
+
+/components
+
+sidebar
+header
+email-list
+email-thread
+compose-modal
+workspace-launcher
+admin-dashboard
+
+---
+
+DELIVERABLE
+
+Generate full production-ready code including:
+
+Frontend UI
+Backend APIs
+Database schema
+Admin dashboard logic
+Mail sending and receiving
+
+The final system must behave like a **real enterprise email platform similar to Google Workspace**.

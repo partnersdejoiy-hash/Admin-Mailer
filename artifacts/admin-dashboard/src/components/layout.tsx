@@ -1,82 +1,137 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Users, Mail, Activity, Settings, LogOut, Search } from "lucide-react";
-import { cn } from "@/lib/utils";
+import {
+  LayoutDashboard,
+  Users,
+  Inbox,
+  Globe,
+  FileText,
+  BarChart3,
+  List,
+  Shield,
+  Menu,
+  Search,
+  Settings
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useGetCurrentUser } from "@workspace/api-client-react";
 
-export function AppLayout({ children }: { children: React.ReactNode }) {
+interface AppLayoutProps {
+  children: React.ReactNode;
+}
+
+const navItems = [
+  { title: "Overview", href: "/", icon: LayoutDashboard },
+  { title: "Users", href: "/users", icon: Users },
+  { title: "Mailboxes", href: "/mailboxes", icon: Inbox },
+  { title: "Domains", href: "/domains", icon: Globe },
+  { title: "Templates", href: "/templates", icon: FileText },
+  { title: "Analytics", href: "/analytics", icon: BarChart3 },
+  { title: "Logs", href: "/logs", icon: List },
+  { title: "Security", href: "/security", icon: Shield },
+];
+
+export function AppLayout({ children }: AppLayoutProps) {
   const [location] = useLocation();
+  const { data: user } = useGetCurrentUser();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const navigation = [
-    { name: "Overview", href: "/", icon: LayoutDashboard },
-    { name: "Users", href: "/users", icon: Users },
-    { name: "Messages", href: "/messages", icon: Mail },
-    { name: "Activity", href: "/activity", icon: Activity },
-  ];
+  const breadcrumbTitle =
+    navItems.find((item) =>
+      item.href === "/" ? location === "/" : location.startsWith(item.href)
+    )?.title || "Admin";
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col md:flex-row">
-      <aside className="w-full md:w-64 bg-slate-900 border-r border-slate-800 text-slate-300 flex-shrink-0 flex flex-col">
-        <div className="h-16 flex items-center px-6 border-b border-slate-800">
-          <div className="font-bold text-lg text-white flex items-center gap-2">
-            <div className="w-6 h-6 bg-blue-500 rounded flex items-center justify-center text-xs">C</div>
-            Super Admin
+    <div className="flex h-screen w-full bg-background overflow-hidden text-foreground selection:bg-primary/30">
+      {/* Sidebar */}
+      <aside className="hidden md:flex flex-col w-64 border-r border-border bg-card">
+        <div className="h-14 flex items-center px-6 border-b border-border shrink-0">
+          <div className="flex items-center gap-2 font-bold text-lg tracking-tight text-foreground">
+            <Shield className="w-5 h-5 text-primary" />
+            <span>Dejoiy Admin</span>
           </div>
         </div>
-        
-        <nav className="flex-1 py-6 px-3 space-y-1 overflow-y-auto">
-          <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4 px-3">
-            System Control
-          </div>
-          {navigation.map((item) => {
-            const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
+
+        <nav className="flex-1 py-4 px-3 space-y-1 overflow-y-auto">
+          {navItems.map((item) => {
+            const isActive =
+              item.href === "/"
+                ? location === "/"
+                : location.startsWith(item.href);
+
             return (
-              <Link key={item.name} href={item.href} className="block">
-                <Button
-                  variant="ghost"
-                  className={cn(
-                    "w-full justify-start font-medium text-sm transition-colors",
-                    isActive 
-                      ? "bg-slate-800 text-white" 
-                      : "text-slate-400 hover:text-white hover:bg-slate-800/50"
-                  )}
+              <Link key={item.href} href={item.href}>
+                <div
+                  className={`flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors cursor-pointer ${
+                    isActive
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                  }`}
                 >
-                  <item.icon className={cn("mr-3 h-4 w-4", isActive ? "text-blue-500" : "text-slate-500")} />
-                  {item.name}
-                </Button>
+                  <item.icon className={`w-4 h-4 ${isActive ? "" : "opacity-70"}`} />
+                  {item.title}
+                </div>
               </Link>
             );
           })}
         </nav>
-        
-        <div className="p-4 border-t border-slate-800">
+
+        <div className="p-4 border-t border-border mt-auto">
           <div className="flex items-center gap-3 px-2 py-2">
-            <div className="w-8 h-8 rounded bg-slate-800 flex items-center justify-center text-slate-300 font-bold text-xs">
-              AD
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-white truncate">Administrator</p>
-              <p className="text-xs text-slate-500 truncate">admin@system.local</p>
+            <Avatar className="w-8 h-8 rounded-md border border-border">
+              <AvatarImage src={user?.avatarUrl || undefined} />
+              <AvatarFallback className="rounded-md bg-primary/20 text-primary text-xs font-semibold">
+                {user?.displayName?.charAt(0).toUpperCase() || "AD"}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex flex-col flex-1 min-w-0">
+              <span className="text-sm font-medium truncate">
+                {user?.displayName || "Admin User"}
+              </span>
+              <span className="text-xs text-muted-foreground truncate">
+                {user?.email || "admin@dejoiy.com"}
+              </span>
             </div>
           </div>
         </div>
       </aside>
 
-      <main className="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-50 dark:bg-slate-950">
-        <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center px-8 justify-between shrink-0">
-          <div className="flex-1 max-w-xl">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <Input 
-                placeholder="Global search (Ctrl+K)..." 
-                className="w-full pl-9 bg-slate-100/50 dark:bg-slate-800/50 border-none focus-visible:ring-1 focus-visible:ring-blue-500"
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col min-w-0 overflow-hidden bg-background">
+        <header className="h-14 flex items-center justify-between px-4 lg:px-6 border-b border-border bg-card z-10 shrink-0">
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden text-muted-foreground"
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            >
+              <Menu className="w-5 h-5" />
+            </Button>
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-muted-foreground">Admin</span>
+              <span className="text-muted-foreground">/</span>
+              <span className="font-medium">{breadcrumbTitle}</span>
+            </div>
+          </div>
+          
+          <div className="flex items-center gap-4">
+            <div className="relative hidden sm:block w-64">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <input 
+                type="text" 
+                placeholder="Search resources..." 
+                className="w-full bg-secondary border border-transparent rounded-md pl-9 pr-4 py-1.5 text-sm focus:outline-none focus:border-border focus:ring-1 focus:ring-primary/50 transition-all placeholder:text-muted-foreground/70"
               />
             </div>
           </div>
         </header>
-        <div className="flex-1 overflow-auto p-8">
-          {children}
+
+        <div className="flex-1 overflow-y-auto p-4 lg:p-8">
+          <div className="max-w-6xl mx-auto space-y-6">
+            {children}
+          </div>
         </div>
       </main>
     </div>

@@ -1,117 +1,158 @@
 import React from "react";
-import { Users, Mail, Activity as ActivityIcon, ArrowUpRight, TrendingUp } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { useGetAdminStats, useGetRecentActivity } from "@workspace/api-client-react";
+import { Users, Mail, ShieldAlert, Database, ArrowUpRight, ArrowDownRight, Activity } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { useGetAdminStats, useGetRecentActivity, useGetAnalytics } from "@workspace/api-client-react";
 import { format } from "date-fns";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
 export default function Overview() {
   const { data: stats, isLoading: statsLoading } = useGetAdminStats();
-  const { data: activityData, isLoading: activityLoading } = useGetRecentActivity({ limit: 5 });
+  const { data: activityData, isLoading: activityLoading } = useGetRecentActivity({ limit: 8 });
+  const { data: analyticsData, isLoading: analyticsLoading } = useGetAnalytics({ period: "7d" });
 
-  if (statsLoading) {
-    return <div className="p-8 text-center text-slate-500">Loading overview...</div>;
+  if (statsLoading || analyticsLoading) {
+    return <div className="flex h-full items-center justify-center text-muted-foreground">Loading overview...</div>;
   }
 
   if (!stats) return null;
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">System Overview</h1>
-          <p className="text-slate-500 mt-1">Real-time metrics for the workspace mailbox platform.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" className="bg-white">Export Report</Button>
-          <Button>System Config</Button>
-        </div>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+        <p className="text-sm text-muted-foreground mt-1">System overview and real-time metrics.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
         <StatCard 
           title="Total Users" 
           value={stats.totalUsers.toLocaleString()} 
           icon={Users} 
-          trend={`${stats.activeUsers} active`} 
+          subtext={`${stats.activeUsers} active`} 
         />
         <StatCard 
-          title="Suspended Users" 
-          value={stats.suspendedUsers.toLocaleString()} 
-          icon={ActivityIcon} 
-          trend="Action required" 
-        />
-        <StatCard 
-          title="Messages Sent" 
-          value={stats.totalMessages.toLocaleString()} 
+          title="Messages Today" 
+          value={stats.messagesToday.toLocaleString()} 
           icon={Mail} 
-          trend={`${stats.messagesToday} today`} 
+          subtext="Sent & received" 
         />
         <StatCard 
-          title="Avg Msgs/User" 
-          value={stats.avgMessagesPerUser.toFixed(1)} 
-          icon={TrendingUp} 
-          trend="Steady" 
+          title="Spam Blocked" 
+          value={stats.spamBlocked.toLocaleString()} 
+          icon={ShieldAlert} 
+          subtext="Last 24 hours" 
+          trend="up"
+        />
+        <StatCard 
+          title="Storage Used" 
+          value={`${stats.storageUsedGb.toFixed(1)} GB`} 
+          icon={Database} 
+          subtext="Total across all mailboxes" 
+        />
+        <StatCard 
+          title="Domains" 
+          value={stats.totalDomains.toString()} 
+          icon={Activity} 
+          subtext={`${stats.verifiedDomains} verified`} 
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Main Chart */}
         <Card className="col-span-2">
+          <CardHeader>
+            <CardTitle>Email Volume (7 Days)</CardTitle>
+            <CardDescription>Messages sent vs received across the organization</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="h-[300px] w-full">
+              {analyticsData && (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={analyticsData.dailyStats} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                    <XAxis 
+                      dataKey="date" 
+                      tickFormatter={(val) => format(new Date(val), "MMM d")}
+                      stroke="hsl(var(--muted-foreground))"
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                      dy={10}
+                    />
+                    <YAxis 
+                      stroke="hsl(var(--muted-foreground))"
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                      tickFormatter={(val) => val >= 1000 ? `${(val/1000).toFixed(1)}k` : val}
+                    />
+                    <Tooltip 
+                      contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", borderRadius: "8px" }}
+                      labelFormatter={(val) => format(new Date(val), "MMM d, yyyy")}
+                    />
+                    <Line type="monotone" dataKey="sent" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} activeDot={{ r: 6 }} name="Sent" />
+                    <Line type="monotone" dataKey="received" stroke="hsl(var(--chart-3))" strokeWidth={2} dot={false} activeDot={{ r: 6 }} name="Received" />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Activity Feed */}
+        <Card>
           <CardHeader>
             <CardTitle>Recent Activity</CardTitle>
             <CardDescription>Latest system events</CardDescription>
           </CardHeader>
           <CardContent>
             {activityLoading ? (
-              <div className="p-4 text-center text-sm text-slate-500">Loading activity...</div>
-            ) : activityData?.events && activityData.events.length > 0 ? (
+              <div className="py-8 text-center text-sm text-muted-foreground">Loading activity...</div>
+            ) : activityData?.events?.length ? (
               <div className="space-y-4">
                 {activityData.events.map((event) => (
-                  <div key={event.id} className="flex items-start gap-4 pb-4 border-b border-slate-100 dark:border-slate-800 last:border-0">
-                    <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 shrink-0">
-                      <ActivityIcon className="w-4 h-4" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium">{event.description}</p>
-                      <p className="text-xs text-slate-500 mt-1 flex gap-2">
+                  <div key={event.id} className="flex gap-3 pb-3 border-b border-border/50 last:border-0 last:pb-0">
+                    <div className="w-2 h-2 rounded-full bg-primary mt-1.5 shrink-0" />
+                    <div>
+                      <p className="text-sm font-medium leading-none mb-1">{event.description}</p>
+                      <div className="flex items-center text-xs text-muted-foreground gap-2">
                         <span>{format(new Date(event.createdAt), "MMM d, h:mm a")}</span>
                         <span>•</span>
                         <span>{event.userDisplayName}</span>
-                      </p>
+                      </div>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="p-4 text-center text-sm text-slate-500">No recent activity</div>
+              <div className="py-8 text-center text-sm text-muted-foreground">No recent activity</div>
             )}
           </CardContent>
         </Card>
 
-        <Card>
+        {/* Top Senders */}
+        <Card className="col-span-full">
           <CardHeader>
             <CardTitle>Top Senders</CardTitle>
-            <CardDescription>Users with highest message volume</CardDescription>
+            <CardDescription>Users with the highest message volume</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-6">
-              {stats.topSenders?.map((sender) => (
-                <div key={sender.userId} className="flex items-center justify-between">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {stats.topSenders?.map((sender, i) => (
+                <div key={sender.userId} className="flex items-center justify-between p-3 rounded-lg border bg-card/50">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-xs">
-                      {sender.displayName.substring(0, 2).toUpperCase()}
+                    <div className="w-8 h-8 rounded-md bg-secondary flex items-center justify-center font-semibold text-xs text-secondary-foreground border">
+                      {i + 1}
                     </div>
-                    <div>
-                      <p className="text-sm font-medium">{sender.displayName}</p>
-                      <p className="text-xs text-slate-500">ID: {sender.userId}</p>
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-sm font-medium truncate">{sender.displayName}</span>
+                      <span className="text-xs text-muted-foreground">ID: {sender.userId}</span>
                     </div>
                   </div>
-                  <div className="text-sm font-semibold">{sender.count.toLocaleString()} msgs</div>
+                  <div className="text-sm font-semibold">{sender.count.toLocaleString()}</div>
                 </div>
               ))}
-              {(!stats.topSenders || stats.topSenders.length === 0) && (
-                <div className="text-center text-sm text-slate-500 py-4">No data available</div>
-              )}
             </div>
           </CardContent>
         </Card>
@@ -120,21 +161,24 @@ export default function Overview() {
   );
 }
 
-function StatCard({ title, value, icon: Icon, trend }: { title: string, value: string | number, icon: any, trend: string }) {
+function StatCard({ title, value, icon: Icon, subtext, trend }: { title: string, value: string | number, icon: any, subtext?: string, trend?: "up" | "down" }) {
   return (
     <Card>
-      <CardContent className="p-6">
-        <div className="flex items-center justify-between mb-4">
-          <p className="text-sm font-medium text-slate-500">{title}</p>
-          <Icon className="h-4 w-4 text-slate-400" />
+      <CardContent className="p-5">
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-medium text-muted-foreground">{title}</p>
+          <Icon className="h-4 w-4 text-muted-foreground" />
         </div>
-        <div className="flex items-baseline gap-2">
+        <div className="mt-3 flex items-baseline gap-2">
           <h2 className="text-3xl font-bold tracking-tight">{value}</h2>
         </div>
-        <p className="text-xs text-slate-500 mt-2 flex items-center gap-1">
-          <ArrowUpRight className="h-3 w-3 text-emerald-500" />
-          {trend}
-        </p>
+        {subtext && (
+          <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+            {trend === "up" && <ArrowUpRight className="h-3 w-3 text-primary" />}
+            {trend === "down" && <ArrowDownRight className="h-3 w-3 text-destructive" />}
+            {subtext}
+          </p>
+        )}
       </CardContent>
     </Card>
   );

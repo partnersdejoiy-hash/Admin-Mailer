@@ -2,3 +2,8 @@ export * from "./users";
 export * from "./folders";
 export * from "./messages";
 export * from "./activity";
+export * from "./labels";
+export * from "./domains";
+export * from "./templates";
+export * from "./login_logs";
+export * from "./email_logs";

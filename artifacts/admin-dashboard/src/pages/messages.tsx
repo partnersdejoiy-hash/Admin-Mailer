@@ -30,27 +30,27 @@ export default function Messages() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">All Messages</h1>
-          <p className="text-slate-500 mt-1">System-wide message browser for administrative audit.</p>
+          <h1 className="text-2xl font-bold tracking-tight">All Messages</h1>
+          <p className="text-sm text-muted-foreground mt-1">System-wide message browser for administrative audit.</p>
         </div>
       </div>
 
       <Card>
         <CardContent className="p-0">
-          <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center gap-4 bg-slate-50/50 dark:bg-slate-900/50">
+          <div className="p-4 border-b flex items-center gap-4 bg-card/50">
             <div className="relative flex-1 max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input 
                 placeholder="Search subject or body..." 
-                className="pl-9"
+                className="pl-9 bg-background"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <Button variant="outline" className="bg-white">
+            <Button variant="outline" className="bg-background">
               <Filter className="mr-2 h-4 w-4" /> Filters
             </Button>
           </div>
@@ -58,7 +58,7 @@ export default function Messages() {
           <div className="relative w-full overflow-auto">
             <Table>
               <TableHeader>
-                <TableRow>
+                <TableRow className="hover:bg-transparent">
                   <TableHead className="w-[30px]"></TableHead>
                   <TableHead>Sender</TableHead>
                   <TableHead>Recipient</TableHead>
@@ -71,39 +71,39 @@ export default function Messages() {
               <TableBody>
                 {isLoading ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="h-24 text-center text-slate-500">Loading messages...</TableCell>
+                    <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">Loading messages...</TableCell>
                   </TableRow>
                 ) : data?.messages && data.messages.length > 0 ? (
                   data.messages.map((msg) => (
                     <TableRow key={msg.id} className="group">
                       <TableCell>
                         {msg.isRead ? (
-                          <MailOpen className="h-4 w-4 text-slate-300" />
+                          <MailOpen className="h-4 w-4 text-muted-foreground/50" />
                         ) : (
-                          <Mail className="h-4 w-4 text-blue-500" />
+                          <Mail className="h-4 w-4 text-primary" />
                         )}
                       </TableCell>
                       <TableCell>
-                        <div className="font-medium text-slate-900 dark:text-slate-100">{msg.senderName}</div>
-                        <div className="text-xs text-slate-500">{msg.senderEmail}</div>
+                        <div className="font-medium text-sm">{msg.senderName}</div>
+                        <div className="text-xs text-muted-foreground">{msg.senderEmail}</div>
                       </TableCell>
                       <TableCell>
-                        <div className="font-medium text-slate-900 dark:text-slate-100">{msg.recipientName || 'System'}</div>
-                        <div className="text-xs text-slate-500">{msg.recipientEmail || '-'}</div>
+                        <div className="font-medium text-sm">{msg.recipientName || 'System'}</div>
+                        <div className="text-xs text-muted-foreground">{msg.recipientEmail || '-'}</div>
                       </TableCell>
                       <TableCell>
-                        <div className="font-medium text-slate-900 dark:text-slate-100 truncate max-w-[380px]">{msg.subject}</div>
+                        <div className="font-medium text-sm truncate max-w-[250px] lg:max-w-[380px]">{msg.subject}</div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="capitalize font-normal text-xs">{msg.folder}</Badge>
+                        <Badge variant="outline" className="capitalize font-normal text-[10px] px-1.5 py-0">{msg.folder}</Badge>
                       </TableCell>
-                      <TableCell className="text-right text-slate-500 text-sm whitespace-nowrap">
+                      <TableCell className="text-right text-muted-foreground text-xs whitespace-nowrap">
                         {format(new Date(msg.createdAt), "MMM d, yyyy")}
                       </TableCell>
                       <TableCell>
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
-                            <Button variant="ghost" className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 text-destructive hover:text-destructive hover:bg-destructive/10">
+                            <Button variant="ghost" className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 text-destructive hover:text-destructive hover:bg-destructive/10 transition-opacity">
                               <span className="sr-only">Delete</span>
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -128,13 +128,13 @@ export default function Messages() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={7} className="h-24 text-center text-slate-500">No messages found.</TableCell>
+                    <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">No messages found.</TableCell>
                   </TableRow>
                 )}
               </TableBody>
             </Table>
           </div>
-          <div className="p-4 border-t border-slate-200 dark:border-slate-800 text-sm text-slate-500 text-right bg-slate-50/50 dark:bg-slate-900/50">
+          <div className="p-4 border-t text-sm text-muted-foreground text-right bg-card/50">
             Showing {data?.messages?.length || 0} of {data?.total || 0} messages
           </div>
         </CardContent>
