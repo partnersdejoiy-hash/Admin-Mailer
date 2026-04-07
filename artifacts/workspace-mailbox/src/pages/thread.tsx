@@ -10,7 +10,8 @@ import {
   FolderInput,
   Paperclip,
   Download,
-  Loader2
+  Loader2,
+  Send
 } from "lucide-react";
 import { 
   useGetMessage, 

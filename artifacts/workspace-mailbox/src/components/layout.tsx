@@ -10,7 +10,9 @@ import {
   Folder as FolderIcon,
   MessageSquare,
   Search,
-  Menu
+  Menu,
+  Archive,
+  ShieldAlert
 } from "lucide-react";
 import { useGetMailboxStats, useListFolders, useGetCurrentUser } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -29,6 +31,8 @@ export function MailboxLayout({ children }: { children: React.ReactNode }) {
     { icon: Star, label: "Starred", path: "/starred", count: stats?.starredCount },
     { icon: Send, label: "Sent", path: "/sent", count: null },
     { icon: FileText, label: "Drafts", path: "/drafts", count: stats?.draftCount },
+    { icon: Archive, label: "Archive", path: "/archive", count: null },
+    { icon: ShieldAlert, label: "Spam", path: "/spam", count: stats?.spamCount },
     { icon: Trash2, label: "Trash", path: "/trash", count: null },
   ];
 
@@ -43,7 +47,7 @@ export function MailboxLayout({ children }: { children: React.ReactNode }) {
       >
         <div className="p-4 flex items-center gap-2">
           <MessageSquare className="h-6 w-6 text-primary" />
-          <span className="font-semibold text-sidebar-foreground">Workspace Mail</span>
+          <span className="font-semibold text-sidebar-foreground">Dejoiy Mail</span>
         </div>
 
         <div className="px-4 pb-4">

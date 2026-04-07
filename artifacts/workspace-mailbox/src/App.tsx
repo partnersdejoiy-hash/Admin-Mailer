@@ -26,6 +26,9 @@ function Router() {
         <Route path="/drafts" component={() => <MailboxPage folder="drafts" />} />
         <Route path="/starred" component={() => <MailboxPage folder="starred" />} />
         <Route path="/trash" component={() => <MailboxPage folder="trash" />} />
+        <Route path="/archive" component={() => <MailboxPage folder="archive" />} />
+        <Route path="/spam" component={() => <MailboxPage folder="spam" />} />
+        <Route path="/label/:labelId" component={({ params }) => <MailboxPage labelId={parseInt(params.labelId)} />} />
         <Route path="/folders/:folderId" component={({ params }) => <MailboxPage folderId={parseInt(params.folderId)} />} />
         
         <Route path="/message/:id" component={({ params }) => <ThreadPage id={parseInt(params.id)} />} />

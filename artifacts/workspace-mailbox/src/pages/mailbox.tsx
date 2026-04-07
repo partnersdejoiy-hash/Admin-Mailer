@@ -15,16 +15,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Inbox } from "lucide-react";
 
 interface MailboxPageProps {
-  folder?: "inbox" | "sent" | "drafts" | "trash" | "starred";
+  folder?: "inbox" | "sent" | "drafts" | "trash" | "starred" | "spam" | "archive";
   folderId?: number;
+  labelId?: number;
 }
 
-export default function MailboxPage({ folder, folderId }: MailboxPageProps) {
+export default function MailboxPage({ folder, folderId, labelId }: MailboxPageProps) {
   const queryClient = useQueryClient();
   const { data: user } = useGetCurrentUser();
   const { data, isLoading } = useListMessages({ 
-    folder: folder as any, 
-    folderId,
+    folder: folder as any,
+    labelId,
     limit: 50 
   });
 
