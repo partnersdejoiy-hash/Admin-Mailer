@@ -16,6 +16,37 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
 
+## Artifacts
+
+- **Workspace Mailbox** (`artifacts/workspace-mailbox/`) — Internal messaging/mail app for workspace users. Preview: `/`
+- **Super Admin Dashboard** (`artifacts/admin-dashboard/`) — Admin control center for managing users and messages. Preview: `/admin/`
+- **API Server** (`artifacts/api-server/`) — Shared Express 5 backend. Preview: `/api`
+
+## Features
+
+### Workspace Mailbox
+- Inbox, Sent, Drafts, Starred, Trash folders
+- Compose and send messages to any user
+- Reply to messages inline
+- Star/unstar messages
+- Move messages between folders
+- Real-time unread count badges
+- Full search
+
+### Super Admin Dashboard
+- System-wide stats overview
+- User management (list, search, filter by role/status)
+- Suspend/activate users, change roles
+- Browse all messages across all users
+- Recent activity log/timeline
+
+## Database Tables
+
+- `users` — workspace users with roles (user, admin, super_admin) and status
+- `messages` — messages with folder categorization (inbox, sent, drafts, trash, starred)
+- `folders` — custom user-defined folders
+- `activity` — audit log of system events
+
 ## Key Commands
 
 - `pnpm run typecheck` — full typecheck across all packages

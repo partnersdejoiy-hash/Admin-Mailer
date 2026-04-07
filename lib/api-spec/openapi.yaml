@@ -10,6 +10,14 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: users
+    description: User operations
+  - name: messages
+    description: Mailbox message operations
+  - name: folders
+    description: Mailbox folder operations
+  - name: admin
+    description: Super admin operations
 paths:
   /healthz:
     get:
@@ -24,6 +32,542 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ── Users ──────────────────────────────────────────────────────────────────
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List users
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [user, admin, super_admin]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, suspended]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/User"
+                  total:
+                    type: integer
+                required: [users, total]
+
+  /users/me:
+    get:
+      operationId: getCurrentUser
+      tags: [users]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{userId}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get user by ID
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateUser
+      tags: [users]
+      summary: Update user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserBody"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{userId}/suspend:
+    post:
+      operationId: suspendUser
+      tags: [users]
+      summary: Suspend a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User suspended
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{userId}/activate:
+    post:
+      operationId: activateUser
+      tags: [users]
+      summary: Activate a suspended user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User activated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  # ── Folders ────────────────────────────────────────────────────────────────
+  /folders:
+    get:
+      operationId: listFolders
+      tags: [folders]
+      summary: List mailbox folders for current user
+      responses:
+        "200":
+          description: Folders list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  folders:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Folder"
+                required: [folders]
+    post:
+      operationId: createFolder
+      tags: [folders]
+      summary: Create a folder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFolderBody"
+      responses:
+        "201":
+          description: Created folder
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Folder"
+
+  /folders/{folderId}:
+    delete:
+      operationId: deleteFolder
+      tags: [folders]
+      summary: Delete a folder
+      parameters:
+        - name: folderId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ── Messages ───────────────────────────────────────────────────────────────
+  /messages:
+    get:
+      operationId: listMessages
+      tags: [messages]
+      summary: List messages
+      parameters:
+        - name: folder
+          in: query
+          schema:
+            type: string
+            enum: [inbox, sent, drafts, trash, starred]
+        - name: folderId
+          in: query
+          schema:
+            type: integer
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: isRead
+          in: query
+          schema:
+            type: boolean
+        - name: isStarred
+          in: query
+          schema:
+            type: boolean
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Messages list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  messages:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Message"
+                  total:
+                    type: integer
+                  unreadCount:
+                    type: integer
+                required: [messages, total, unreadCount]
+
+    post:
+      operationId: sendMessage
+      tags: [messages]
+      summary: Send a message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageBody"
+      responses:
+        "201":
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  /messages/drafts:
+    post:
+      operationId: saveDraft
+      tags: [messages]
+      summary: Save a draft message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageBody"
+      responses:
+        "201":
+          description: Draft saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  /messages/stats:
+    get:
+      operationId: getMailboxStats
+      tags: [messages]
+      summary: Get mailbox stats for current user
+      responses:
+        "200":
+          description: Mailbox stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailboxStats"
+
+  /messages/{messageId}:
+    get:
+      operationId: getMessage
+      tags: [messages]
+      summary: Get a message by ID
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteMessage
+      tags: [messages]
+      summary: Delete (trash) a message
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /messages/{messageId}/read:
+    post:
+      operationId: markMessageRead
+      tags: [messages]
+      summary: Mark message as read
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Message marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  /messages/{messageId}/star:
+    post:
+      operationId: starMessage
+      tags: [messages]
+      summary: Star a message
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Message starred
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  /messages/{messageId}/unstar:
+    post:
+      operationId: unstarMessage
+      tags: [messages]
+      summary: Unstar a message
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Message unstarred
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  /messages/{messageId}/move:
+    post:
+      operationId: moveMessage
+      tags: [messages]
+      summary: Move message to a folder
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MoveMessageBody"
+      responses:
+        "200":
+          description: Message moved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  /messages/{messageId}/reply:
+    post:
+      operationId: replyToMessage
+      tags: [messages]
+      summary: Reply to a message
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplyMessageBody"
+      responses:
+        "201":
+          description: Reply sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  # ── Admin ──────────────────────────────────────────────────────────────────
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get system-wide admin stats
+      responses:
+        "200":
+          description: Admin stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/messages:
+    get:
+      operationId: listAllMessages
+      tags: [admin]
+      summary: List all messages across all users (admin only)
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: integer
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Messages
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  messages:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Message"
+                  total:
+                    type: integer
+                required: [messages, total]
+
+  /admin/messages/{messageId}:
+    delete:
+      operationId: adminDeleteMessage
+      tags: [admin]
+      summary: Admin delete a message
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /admin/activity:
+    get:
+      operationId: getRecentActivity
+      tags: [admin]
+      summary: Get recent system activity
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ActivityEvent"
+                required: [events]
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +575,251 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        displayName:
+          type: string
+        avatarUrl:
+          type: string
+          nullable: true
+        role:
+          type: string
+          enum: [user, admin, super_admin]
+        status:
+          type: string
+          enum: [active, suspended]
+        createdAt:
+          type: string
+          format: date-time
+        lastActiveAt:
+          type: string
+          format: date-time
+          nullable: true
+        messageCount:
+          type: integer
+      required: [id, email, displayName, role, status, createdAt, messageCount]
+
+    UpdateUserBody:
+      type: object
+      properties:
+        displayName:
+          type: string
+        role:
+          type: string
+          enum: [user, admin, super_admin]
+
+    Folder:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        color:
+          type: string
+          nullable: true
+        messageCount:
+          type: integer
+        unreadCount:
+          type: integer
+        isSystem:
+          type: boolean
+      required: [id, name, messageCount, unreadCount, isSystem]
+
+    CreateFolderBody:
+      type: object
+      properties:
+        name:
+          type: string
+        color:
+          type: string
+      required: [name]
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: integer
+        subject:
+          type: string
+        body:
+          type: string
+        senderId:
+          type: integer
+        senderName:
+          type: string
+        senderEmail:
+          type: string
+        recipientId:
+          type: integer
+          nullable: true
+        recipientName:
+          type: string
+          nullable: true
+        recipientEmail:
+          type: string
+          nullable: true
+        folder:
+          type: string
+          enum: [inbox, sent, drafts, trash, starred]
+        isRead:
+          type: boolean
+        isStarred:
+          type: boolean
+        parentId:
+          type: integer
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        attachments:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              size:
+                type: integer
+            required: [name, size]
+      required:
+        [
+          id,
+          subject,
+          body,
+          senderId,
+          senderName,
+          senderEmail,
+          folder,
+          isRead,
+          isStarred,
+          createdAt,
+          attachments,
+        ]
+
+    SendMessageBody:
+      type: object
+      properties:
+        recipientId:
+          type: integer
+        subject:
+          type: string
+        body:
+          type: string
+      required: [recipientId, subject, body]
+
+    ReplyMessageBody:
+      type: object
+      properties:
+        body:
+          type: string
+      required: [body]
+
+    MoveMessageBody:
+      type: object
+      properties:
+        folder:
+          type: string
+          enum: [inbox, trash, starred]
+        folderId:
+          type: integer
+      required: []
+
+    MailboxStats:
+      type: object
+      properties:
+        inboxCount:
+          type: integer
+        unreadCount:
+          type: integer
+        sentCount:
+          type: integer
+        draftCount:
+          type: integer
+        starredCount:
+          type: integer
+        trashCount:
+          type: integer
+      required:
+        [
+          inboxCount,
+          unreadCount,
+          sentCount,
+          draftCount,
+          starredCount,
+          trashCount,
+        ]
+
+    AdminStats:
+      type: object
+      properties:
+        totalUsers:
+          type: integer
+        activeUsers:
+          type: integer
+        suspendedUsers:
+          type: integer
+        totalMessages:
+          type: integer
+        messagesToday:
+          type: integer
+        messagesThisWeek:
+          type: integer
+        avgMessagesPerUser:
+          type: number
+        topSenders:
+          type: array
+          items:
+            type: object
+            properties:
+              userId:
+                type: integer
+              displayName:
+                type: string
+              count:
+                type: integer
+            required: [userId, displayName, count]
+      required:
+        [
+          totalUsers,
+          activeUsers,
+          suspendedUsers,
+          totalMessages,
+          messagesToday,
+          messagesThisWeek,
+          avgMessagesPerUser,
+          topSenders,
+        ]
+
+    ActivityEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum:
+            [
+              message_sent,
+              user_registered,
+              user_suspended,
+              user_activated,
+              message_deleted,
+            ]
+        userId:
+          type: integer
+        userDisplayName:
+          type: string
+        description:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, type, userId, userDisplayName, description, createdAt]

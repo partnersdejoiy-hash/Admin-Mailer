@@ -8,3 +8,241 @@
 export interface HealthStatus {
   status: string;
 }
+
+export type UserRole = (typeof UserRole)[keyof typeof UserRole];
+
+export const UserRole = {
+  user: "user",
+  admin: "admin",
+  super_admin: "super_admin",
+} as const;
+
+export type UserStatus = (typeof UserStatus)[keyof typeof UserStatus];
+
+export const UserStatus = {
+  active: "active",
+  suspended: "suspended",
+} as const;
+
+export interface User {
+  id: number;
+  email: string;
+  displayName: string;
+  avatarUrl?: string | null;
+  role: UserRole;
+  status: UserStatus;
+  createdAt: string;
+  lastActiveAt?: string | null;
+  messageCount: number;
+}
+
+export type UpdateUserBodyRole =
+  (typeof UpdateUserBodyRole)[keyof typeof UpdateUserBodyRole];
+
+export const UpdateUserBodyRole = {
+  user: "user",
+  admin: "admin",
+  super_admin: "super_admin",
+} as const;
+
+export interface UpdateUserBody {
+  displayName?: string;
+  role?: UpdateUserBodyRole;
+}
+
+export interface Folder {
+  id: number;
+  name: string;
+  color?: string | null;
+  messageCount: number;
+  unreadCount: number;
+  isSystem: boolean;
+}
+
+export interface CreateFolderBody {
+  name: string;
+  color?: string;
+}
+
+export type MessageFolder = (typeof MessageFolder)[keyof typeof MessageFolder];
+
+export const MessageFolder = {
+  inbox: "inbox",
+  sent: "sent",
+  drafts: "drafts",
+  trash: "trash",
+  starred: "starred",
+} as const;
+
+export type MessageAttachmentsItem = {
+  name: string;
+  size: number;
+};
+
+export interface Message {
+  id: number;
+  subject: string;
+  body: string;
+  senderId: number;
+  senderName: string;
+  senderEmail: string;
+  recipientId?: number | null;
+  recipientName?: string | null;
+  recipientEmail?: string | null;
+  folder: MessageFolder;
+  isRead: boolean;
+  isStarred: boolean;
+  parentId?: number | null;
+  createdAt: string;
+  attachments: MessageAttachmentsItem[];
+}
+
+export interface SendMessageBody {
+  recipientId: number;
+  subject: string;
+  body: string;
+}
+
+export interface ReplyMessageBody {
+  body: string;
+}
+
+export type MoveMessageBodyFolder =
+  (typeof MoveMessageBodyFolder)[keyof typeof MoveMessageBodyFolder];
+
+export const MoveMessageBodyFolder = {
+  inbox: "inbox",
+  trash: "trash",
+  starred: "starred",
+} as const;
+
+export interface MoveMessageBody {
+  folder?: MoveMessageBodyFolder;
+  folderId?: number;
+}
+
+export interface MailboxStats {
+  inboxCount: number;
+  unreadCount: number;
+  sentCount: number;
+  draftCount: number;
+  starredCount: number;
+  trashCount: number;
+}
+
+export type AdminStatsTopSendersItem = {
+  userId: number;
+  displayName: string;
+  count: number;
+};
+
+export interface AdminStats {
+  totalUsers: number;
+  activeUsers: number;
+  suspendedUsers: number;
+  totalMessages: number;
+  messagesToday: number;
+  messagesThisWeek: number;
+  avgMessagesPerUser: number;
+  topSenders: AdminStatsTopSendersItem[];
+}
+
+export type ActivityEventType =
+  (typeof ActivityEventType)[keyof typeof ActivityEventType];
+
+export const ActivityEventType = {
+  message_sent: "message_sent",
+  user_registered: "user_registered",
+  user_suspended: "user_suspended",
+  user_activated: "user_activated",
+  message_deleted: "message_deleted",
+} as const;
+
+export interface ActivityEvent {
+  id: number;
+  type: ActivityEventType;
+  userId: number;
+  userDisplayName: string;
+  description: string;
+  createdAt: string;
+}
+
+export type ListUsersParams = {
+  search?: string;
+  role?: ListUsersRole;
+  status?: ListUsersStatus;
+  limit?: number;
+  offset?: number;
+};
+
+export type ListUsersRole = (typeof ListUsersRole)[keyof typeof ListUsersRole];
+
+export const ListUsersRole = {
+  user: "user",
+  admin: "admin",
+  super_admin: "super_admin",
+} as const;
+
+export type ListUsersStatus =
+  (typeof ListUsersStatus)[keyof typeof ListUsersStatus];
+
+export const ListUsersStatus = {
+  active: "active",
+  suspended: "suspended",
+} as const;
+
+export type ListUsers200 = {
+  users: User[];
+  total: number;
+};
+
+export type ListFolders200 = {
+  folders: Folder[];
+};
+
+export type ListMessagesParams = {
+  folder?: ListMessagesFolder;
+  folderId?: number;
+  search?: string;
+  isRead?: boolean;
+  isStarred?: boolean;
+  limit?: number;
+  offset?: number;
+};
+
+export type ListMessagesFolder =
+  (typeof ListMessagesFolder)[keyof typeof ListMessagesFolder];
+
+export const ListMessagesFolder = {
+  inbox: "inbox",
+  sent: "sent",
+  drafts: "drafts",
+  trash: "trash",
+  starred: "starred",
+} as const;
+
+export type ListMessages200 = {
+  messages: Message[];
+  total: number;
+  unreadCount: number;
+};
+
+export type ListAllMessagesParams = {
+  userId?: number;
+  search?: string;
+  limit?: number;
+  offset?: number;
+};
+
+export type ListAllMessages200 = {
+  messages: Message[];
+  total: number;
+};
+
+export type GetRecentActivityParams = {
+  limit?: number;
+};
+
+export type GetRecentActivity200 = {
+  events: ActivityEvent[];
+};

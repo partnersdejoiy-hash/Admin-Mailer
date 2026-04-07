@@ -14,3 +14,505 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary List users
+ */
+export const listUsersQueryLimitDefault = 50;
+export const listUsersQueryOffsetDefault = 0;
+
+export const ListUsersQueryParams = zod.object({
+  search: zod.coerce.string().optional(),
+  role: zod.enum(["user", "admin", "super_admin"]).optional(),
+  status: zod.enum(["active", "suspended"]).optional(),
+  limit: zod.coerce.number().default(listUsersQueryLimitDefault),
+  offset: zod.coerce.number().default(listUsersQueryOffsetDefault),
+});
+
+export const ListUsersResponse = zod.object({
+  users: zod.array(
+    zod.object({
+      id: zod.number(),
+      email: zod.string(),
+      displayName: zod.string(),
+      avatarUrl: zod.string().nullish(),
+      role: zod.enum(["user", "admin", "super_admin"]),
+      status: zod.enum(["active", "suspended"]),
+      createdAt: zod.coerce.date(),
+      lastActiveAt: zod.coerce.date().nullish(),
+      messageCount: zod.number(),
+    }),
+  ),
+  total: zod.number(),
+});
+
+/**
+ * @summary Get current user
+ */
+export const GetCurrentUserResponse = zod.object({
+  id: zod.number(),
+  email: zod.string(),
+  displayName: zod.string(),
+  avatarUrl: zod.string().nullish(),
+  role: zod.enum(["user", "admin", "super_admin"]),
+  status: zod.enum(["active", "suspended"]),
+  createdAt: zod.coerce.date(),
+  lastActiveAt: zod.coerce.date().nullish(),
+  messageCount: zod.number(),
+});
+
+/**
+ * @summary Get user by ID
+ */
+export const GetUserParams = zod.object({
+  userId: zod.coerce.number(),
+});
+
+export const GetUserResponse = zod.object({
+  id: zod.number(),
+  email: zod.string(),
+  displayName: zod.string(),
+  avatarUrl: zod.string().nullish(),
+  role: zod.enum(["user", "admin", "super_admin"]),
+  status: zod.enum(["active", "suspended"]),
+  createdAt: zod.coerce.date(),
+  lastActiveAt: zod.coerce.date().nullish(),
+  messageCount: zod.number(),
+});
+
+/**
+ * @summary Update user
+ */
+export const UpdateUserParams = zod.object({
+  userId: zod.coerce.number(),
+});
+
+export const UpdateUserBody = zod.object({
+  displayName: zod.string().optional(),
+  role: zod.enum(["user", "admin", "super_admin"]).optional(),
+});
+
+export const UpdateUserResponse = zod.object({
+  id: zod.number(),
+  email: zod.string(),
+  displayName: zod.string(),
+  avatarUrl: zod.string().nullish(),
+  role: zod.enum(["user", "admin", "super_admin"]),
+  status: zod.enum(["active", "suspended"]),
+  createdAt: zod.coerce.date(),
+  lastActiveAt: zod.coerce.date().nullish(),
+  messageCount: zod.number(),
+});
+
+/**
+ * @summary Suspend a user
+ */
+export const SuspendUserParams = zod.object({
+  userId: zod.coerce.number(),
+});
+
+export const SuspendUserResponse = zod.object({
+  id: zod.number(),
+  email: zod.string(),
+  displayName: zod.string(),
+  avatarUrl: zod.string().nullish(),
+  role: zod.enum(["user", "admin", "super_admin"]),
+  status: zod.enum(["active", "suspended"]),
+  createdAt: zod.coerce.date(),
+  lastActiveAt: zod.coerce.date().nullish(),
+  messageCount: zod.number(),
+});
+
+/**
+ * @summary Activate a suspended user
+ */
+export const ActivateUserParams = zod.object({
+  userId: zod.coerce.number(),
+});
+
+export const ActivateUserResponse = zod.object({
+  id: zod.number(),
+  email: zod.string(),
+  displayName: zod.string(),
+  avatarUrl: zod.string().nullish(),
+  role: zod.enum(["user", "admin", "super_admin"]),
+  status: zod.enum(["active", "suspended"]),
+  createdAt: zod.coerce.date(),
+  lastActiveAt: zod.coerce.date().nullish(),
+  messageCount: zod.number(),
+});
+
+/**
+ * @summary List mailbox folders for current user
+ */
+export const ListFoldersResponse = zod.object({
+  folders: zod.array(
+    zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      color: zod.string().nullish(),
+      messageCount: zod.number(),
+      unreadCount: zod.number(),
+      isSystem: zod.boolean(),
+    }),
+  ),
+});
+
+/**
+ * @summary Create a folder
+ */
+export const CreateFolderBody = zod.object({
+  name: zod.string(),
+  color: zod.string().optional(),
+});
+
+/**
+ * @summary Delete a folder
+ */
+export const DeleteFolderParams = zod.object({
+  folderId: zod.coerce.number(),
+});
+
+/**
+ * @summary List messages
+ */
+export const listMessagesQueryLimitDefault = 50;
+export const listMessagesQueryOffsetDefault = 0;
+
+export const ListMessagesQueryParams = zod.object({
+  folder: zod.enum(["inbox", "sent", "drafts", "trash", "starred"]).optional(),
+  folderId: zod.coerce.number().optional(),
+  search: zod.coerce.string().optional(),
+  isRead: zod.coerce.boolean().optional(),
+  isStarred: zod.coerce.boolean().optional(),
+  limit: zod.coerce.number().default(listMessagesQueryLimitDefault),
+  offset: zod.coerce.number().default(listMessagesQueryOffsetDefault),
+});
+
+export const ListMessagesResponse = zod.object({
+  messages: zod.array(
+    zod.object({
+      id: zod.number(),
+      subject: zod.string(),
+      body: zod.string(),
+      senderId: zod.number(),
+      senderName: zod.string(),
+      senderEmail: zod.string(),
+      recipientId: zod.number().nullish(),
+      recipientName: zod.string().nullish(),
+      recipientEmail: zod.string().nullish(),
+      folder: zod.enum(["inbox", "sent", "drafts", "trash", "starred"]),
+      isRead: zod.boolean(),
+      isStarred: zod.boolean(),
+      parentId: zod.number().nullish(),
+      createdAt: zod.coerce.date(),
+      attachments: zod.array(
+        zod.object({
+          name: zod.string(),
+          size: zod.number(),
+        }),
+      ),
+    }),
+  ),
+  total: zod.number(),
+  unreadCount: zod.number(),
+});
+
+/**
+ * @summary Send a message
+ */
+export const SendMessageBody = zod.object({
+  recipientId: zod.number(),
+  subject: zod.string(),
+  body: zod.string(),
+});
+
+/**
+ * @summary Save a draft message
+ */
+export const SaveDraftBody = zod.object({
+  recipientId: zod.number(),
+  subject: zod.string(),
+  body: zod.string(),
+});
+
+/**
+ * @summary Get mailbox stats for current user
+ */
+export const GetMailboxStatsResponse = zod.object({
+  inboxCount: zod.number(),
+  unreadCount: zod.number(),
+  sentCount: zod.number(),
+  draftCount: zod.number(),
+  starredCount: zod.number(),
+  trashCount: zod.number(),
+});
+
+/**
+ * @summary Get a message by ID
+ */
+export const GetMessageParams = zod.object({
+  messageId: zod.coerce.number(),
+});
+
+export const GetMessageResponse = zod.object({
+  id: zod.number(),
+  subject: zod.string(),
+  body: zod.string(),
+  senderId: zod.number(),
+  senderName: zod.string(),
+  senderEmail: zod.string(),
+  recipientId: zod.number().nullish(),
+  recipientName: zod.string().nullish(),
+  recipientEmail: zod.string().nullish(),
+  folder: zod.enum(["inbox", "sent", "drafts", "trash", "starred"]),
+  isRead: zod.boolean(),
+  isStarred: zod.boolean(),
+  parentId: zod.number().nullish(),
+  createdAt: zod.coerce.date(),
+  attachments: zod.array(
+    zod.object({
+      name: zod.string(),
+      size: zod.number(),
+    }),
+  ),
+});
+
+/**
+ * @summary Delete (trash) a message
+ */
+export const DeleteMessageParams = zod.object({
+  messageId: zod.coerce.number(),
+});
+
+/**
+ * @summary Mark message as read
+ */
+export const MarkMessageReadParams = zod.object({
+  messageId: zod.coerce.number(),
+});
+
+export const MarkMessageReadResponse = zod.object({
+  id: zod.number(),
+  subject: zod.string(),
+  body: zod.string(),
+  senderId: zod.number(),
+  senderName: zod.string(),
+  senderEmail: zod.string(),
+  recipientId: zod.number().nullish(),
+  recipientName: zod.string().nullish(),
+  recipientEmail: zod.string().nullish(),
+  folder: zod.enum(["inbox", "sent", "drafts", "trash", "starred"]),
+  isRead: zod.boolean(),
+  isStarred: zod.boolean(),
+  parentId: zod.number().nullish(),
+  createdAt: zod.coerce.date(),
+  attachments: zod.array(
+    zod.object({
+      name: zod.string(),
+      size: zod.number(),
+    }),
+  ),
+});
+
+/**
+ * @summary Star a message
+ */
+export const StarMessageParams = zod.object({
+  messageId: zod.coerce.number(),
+});
+
+export const StarMessageResponse = zod.object({
+  id: zod.number(),
+  subject: zod.string(),
+  body: zod.string(),
+  senderId: zod.number(),
+  senderName: zod.string(),
+  senderEmail: zod.string(),
+  recipientId: zod.number().nullish(),
+  recipientName: zod.string().nullish(),
+  recipientEmail: zod.string().nullish(),
+  folder: zod.enum(["inbox", "sent", "drafts", "trash", "starred"]),
+  isRead: zod.boolean(),
+  isStarred: zod.boolean(),
+  parentId: zod.number().nullish(),
+  createdAt: zod.coerce.date(),
+  attachments: zod.array(
+    zod.object({
+      name: zod.string(),
+      size: zod.number(),
+    }),
+  ),
+});
+
+/**
+ * @summary Unstar a message
+ */
+export const UnstarMessageParams = zod.object({
+  messageId: zod.coerce.number(),
+});
+
+export const UnstarMessageResponse = zod.object({
+  id: zod.number(),
+  subject: zod.string(),
+  body: zod.string(),
+  senderId: zod.number(),
+  senderName: zod.string(),
+  senderEmail: zod.string(),
+  recipientId: zod.number().nullish(),
+  recipientName: zod.string().nullish(),
+  recipientEmail: zod.string().nullish(),
+  folder: zod.enum(["inbox", "sent", "drafts", "trash", "starred"]),
+  isRead: zod.boolean(),
+  isStarred: zod.boolean(),
+  parentId: zod.number().nullish(),
+  createdAt: zod.coerce.date(),
+  attachments: zod.array(
+    zod.object({
+      name: zod.string(),
+      size: zod.number(),
+    }),
+  ),
+});
+
+/**
+ * @summary Move message to a folder
+ */
+export const MoveMessageParams = zod.object({
+  messageId: zod.coerce.number(),
+});
+
+export const MoveMessageBody = zod.object({
+  folder: zod.enum(["inbox", "trash", "starred"]).optional(),
+  folderId: zod.number().optional(),
+});
+
+export const MoveMessageResponse = zod.object({
+  id: zod.number(),
+  subject: zod.string(),
+  body: zod.string(),
+  senderId: zod.number(),
+  senderName: zod.string(),
+  senderEmail: zod.string(),
+  recipientId: zod.number().nullish(),
+  recipientName: zod.string().nullish(),
+  recipientEmail: zod.string().nullish(),
+  folder: zod.enum(["inbox", "sent", "drafts", "trash", "starred"]),
+  isRead: zod.boolean(),
+  isStarred: zod.boolean(),
+  parentId: zod.number().nullish(),
+  createdAt: zod.coerce.date(),
+  attachments: zod.array(
+    zod.object({
+      name: zod.string(),
+      size: zod.number(),
+    }),
+  ),
+});
+
+/**
+ * @summary Reply to a message
+ */
+export const ReplyToMessageParams = zod.object({
+  messageId: zod.coerce.number(),
+});
+
+export const ReplyToMessageBody = zod.object({
+  body: zod.string(),
+});
+
+/**
+ * @summary Get system-wide admin stats
+ */
+export const GetAdminStatsResponse = zod.object({
+  totalUsers: zod.number(),
+  activeUsers: zod.number(),
+  suspendedUsers: zod.number(),
+  totalMessages: zod.number(),
+  messagesToday: zod.number(),
+  messagesThisWeek: zod.number(),
+  avgMessagesPerUser: zod.number(),
+  topSenders: zod.array(
+    zod.object({
+      userId: zod.number(),
+      displayName: zod.string(),
+      count: zod.number(),
+    }),
+  ),
+});
+
+/**
+ * @summary List all messages across all users (admin only)
+ */
+export const listAllMessagesQueryLimitDefault = 50;
+export const listAllMessagesQueryOffsetDefault = 0;
+
+export const ListAllMessagesQueryParams = zod.object({
+  userId: zod.coerce.number().optional(),
+  search: zod.coerce.string().optional(),
+  limit: zod.coerce.number().default(listAllMessagesQueryLimitDefault),
+  offset: zod.coerce.number().default(listAllMessagesQueryOffsetDefault),
+});
+
+export const ListAllMessagesResponse = zod.object({
+  messages: zod.array(
+    zod.object({
+      id: zod.number(),
+      subject: zod.string(),
+      body: zod.string(),
+      senderId: zod.number(),
+      senderName: zod.string(),
+      senderEmail: zod.string(),
+      recipientId: zod.number().nullish(),
+      recipientName: zod.string().nullish(),
+      recipientEmail: zod.string().nullish(),
+      folder: zod.enum(["inbox", "sent", "drafts", "trash", "starred"]),
+      isRead: zod.boolean(),
+      isStarred: zod.boolean(),
+      parentId: zod.number().nullish(),
+      createdAt: zod.coerce.date(),
+      attachments: zod.array(
+        zod.object({
+          name: zod.string(),
+          size: zod.number(),
+        }),
+      ),
+    }),
+  ),
+  total: zod.number(),
+});
+
+/**
+ * @summary Admin delete a message
+ */
+export const AdminDeleteMessageParams = zod.object({
+  messageId: zod.coerce.number(),
+});
+
+/**
+ * @summary Get recent system activity
+ */
+export const getRecentActivityQueryLimitDefault = 20;
+
+export const GetRecentActivityQueryParams = zod.object({
+  limit: zod.coerce.number().default(getRecentActivityQueryLimitDefault),
+});
+
+export const GetRecentActivityResponse = zod.object({
+  events: zod.array(
+    zod.object({
+      id: zod.number(),
+      type: zod.enum([
+        "message_sent",
+        "user_registered",
+        "user_suspended",
+        "user_activated",
+        "message_deleted",
+      ]),
+      userId: zod.number(),
+      userDisplayName: zod.string(),
+      description: zod.string(),
+      createdAt: zod.coerce.date(),
+    }),
+  ),
+});
